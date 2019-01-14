@@ -21,31 +21,13 @@ using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Text;
 
 namespace WebApp.Controllers
 {
     public static class GetHttpClient
     {
-        public static HttpClient AuthBasic(string username, string password)
-        {
-            var authValue = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{password}")));
-            var client = new HttpClient()
-            {
-                DefaultRequestHeaders = { Authorization = authValue }
-            };
-            return client;
-        }
-        public static HttpClient AuthToken(string token)
-        {
-            var authValue = new AuthenticationHeaderValue("Bearer", token);
-            var client = new HttpClient()
-            {
-                DefaultRequestHeaders = { Authorization = authValue }
-            };
-            return client;
-        }
+        // PUT Request
         public static IList<T> GetRequest<T>(HttpClient httpClient, Uri uri, string requestUri)
         {
             IList<T> response = null;
@@ -66,6 +48,7 @@ namespace WebApp.Controllers
             httpClient.Dispose();
             return response;
         }
+        // GET Request
         public static T GetRequest<T>(HttpClient httpClient, Uri uri, string requestUri, string value)
         {
             T response = Activator.CreateInstance<T>();
@@ -86,6 +69,7 @@ namespace WebApp.Controllers
             httpClient.Dispose();
             return response;
         }
+        // POST Request
         public static T PostRequest<T>(HttpClient httpClient, Uri uri, string requestUri, object data)
         {
             T response = Activator.CreateInstance<T>();
@@ -111,6 +95,7 @@ namespace WebApp.Controllers
             httpClient.Dispose();
             return response;
         }
+        // PUT Request
         public static T PutRequest<T>(HttpClient httpClient, Uri uri, string requestUri, object data, string value)
         {
             T response = Activator.CreateInstance<T>();
@@ -139,11 +124,13 @@ namespace WebApp.Controllers
     }
 }
 ```
-## HomaController.cs
+## HomeController.cs
 ### Se crear un controlador que consuma el servicio
 ```csharp
 using System;
 using System.Configuration;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Web.Mvc;
 
 namespace WebApp.Controllers
@@ -156,16 +143,19 @@ namespace WebApp.Controllers
 
     public class HomeController : Controller
     {
-        string token = ConfigurationManager.AppSettings["Token"];
         Uri uri = new Uri(ConfigurationManager.AppSettings["Uri"]);
+        HttpClient client = new HttpClient()
+        {
+            DefaultRequestHeaders = { Authorization = new AuthenticationHeaderValue("Bearer", ConfigurationManager.AppSettings["Token"]) }
+        };
         // GET: Home
         public ActionResult Index()
         {
             return View();
         }
+        // GET: Home/Get
         public ActionResult Get()
         {
-            var client = GetHttpClient.AuthToken(token);
             try
             {
                 var response = GetHttpClient.GetRequest<Persona>(client, uri, "values", "1");
@@ -176,9 +166,9 @@ namespace WebApp.Controllers
                 return Content(e.Message);
             }
         }
+        // GET: Home/GetId
         public ActionResult GetId(string id)
         {
-            var client = GetHttpClient.AuthToken(token);
             try
             {
                 var response = GetHttpClient.GetRequest<Persona>(client, uri, "values", id);
@@ -189,10 +179,10 @@ namespace WebApp.Controllers
                 return Content(e.Message);
             }
         }
+        // GET: Home/Post
         public ActionResult Post()
         {
             var persona = new Persona { id = "0", nombre = "nombre" };
-            var client = GetHttpClient.AuthToken(token);
             try
             {
                 var response = GetHttpClient.PostRequest<Persona>(client, uri, "values", persona);
@@ -203,10 +193,10 @@ namespace WebApp.Controllers
                 return Content(e.Message);
             }
         }
+        // GET: Home/Put
         public ActionResult Put(string id)
         {
             var persona = new Persona { id = id, nombre = "nombre" + id };
-            var client = GetHttpClient.AuthToken(token);
             try
             {
                 var response = GetHttpClient.PutRequest<Persona>(client, uri, "values", persona, id);
@@ -217,10 +207,10 @@ namespace WebApp.Controllers
                 return Content(e.Message);
             }
         }
+        // GET: Home/Delete
         public ActionResult Delete(string id)
         {
             var persona = new Persona { id = id, nombre = "nombre" + id };
-            var client = GetHttpClient.AuthToken(token);
             try
             {
                 var response = GetHttpClient.PostRequest<Persona>(client, uri, "values", persona);
